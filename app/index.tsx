@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 
-const { RCTHoroscopeBridge } = (NativeModules as any);
+const { RCTWidgetUpdater } = (NativeModules as any);
 
 const SIGNS = [
   'aries','taurus','gemini','cancer','leo','virgo',
@@ -26,7 +26,9 @@ export default function SelectSignScreen() {
   );
 
   const save = () => {
-    RCTHoroscopeBridge?.setSign(selected);
+    RCTWidgetUpdater?.setSign(selected);
+    console.log(RCTWidgetUpdater);
+    console.log('[JS] setSign called with', selected);
   };
 
   const Item = ({ item, label }: { item: string; label: string }) => (
