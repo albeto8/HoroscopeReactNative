@@ -39,5 +39,16 @@ yarn-error.*
 app-example
 
 # generated native folders
-/ios
 /android
+# Keep native sources tracked
+!ios/**/*
+# Ignore derived data and Pod artifacts
+ios/Pods/
+ios/Podfile.lock
+ios/build/
+ios/DerivedData/
+ios/**/*.xcuserdata/
+ios/**/*.xcuserstate
+ios/**/*.moved-aside
+ios/.DS_Store
+ios/**/.DS_Store
