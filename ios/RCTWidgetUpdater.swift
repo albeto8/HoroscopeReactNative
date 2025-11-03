@@ -17,6 +17,8 @@ class RCTWidgetUpdater: NSObject {
   }
   
   @objc func setSign(_ sign: NSString) {
+    let preValue = userDefaults?.string(forKey: "zodiac_sign") ?? "no value"
+    NSLog("🪄 [RCTHoroscopeBridge] preValue sign: \(preValue)")
     let value = userDefaults?.string(forKey: "zodiac_sign")
     NSLog("🪄 [RCTHoroscopeBridge] setSign called with sign: \(sign)")
     let s = sign.lowercased

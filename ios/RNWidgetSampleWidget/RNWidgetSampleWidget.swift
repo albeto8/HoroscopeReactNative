@@ -14,22 +14,24 @@ struct Provider: TimelineProvider {
   }
   
   func getSnapshot(in context: Context, completion: @escaping (HoroscopeEntry) -> Void) {
-    fetch(sign: currentSign()) { text in
-      completion(HoroscopeEntry(date: Date(), sign: currentSign(), text: text))
+    Task {
+      let horoscopeResponse = try? await fetch(sign: currentSign())
+      completion(HoroscopeEntry(date: Date(), sign: currentSign(), text: horoscopeResponse?.description ?? "No description"))
     }
   }
   
   func getTimeline(in context: Context, completion: @escaping (Timeline<HoroscopeEntry>) -> Void) {
     let sign = currentSign()
-    fetch(sign: sign) { text in
+    Task {
+      let horoscopeResponse = try? await fetch(sign: sign)
       let now = Date()
       let nextRefresh = Calendar.current.nextDate(
         after: now,
         matching: DateComponents(hour: 0, minute: 5),
         matchingPolicy: .nextTime
       ) ?? now.addingTimeInterval(60 * 60 * 12)
-      
-      let entry = HoroscopeEntry(date: now, sign: sign, text: text)
+
+      let entry = HoroscopeEntry(date: now, sign: sign, text: horoscopeResponse?.description ?? "No description")
       completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
     }
   }
@@ -39,38 +41,19 @@ struct Provider: TimelineProvider {
     return defaults?.string(forKey: "zodiac_sign") ?? "aries"
   }
   
-  private func fetch(sign: String, completion: @escaping (String) -> Void) {
+  private func fetch(sign: String) async throws -> HoroscopeResponse? {
     let lower = sign.lowercased()
+    //TODO: throw custom errors
     guard let url = URL(string: "https://api.aistrology.beandev.xyz/v1/?sign=\(lower)&day=today") else {
-      completion("Bad URL"); return
+      return nil
     }
-    
-    let task = URLSession.shared.dataTask(with: url) { data, _, error in
-      if let error = error {
-        completion("Error: \(error.localizedDescription)")
-        return
-      }
-      guard let data = data else {
-        completion("Empty response")
-        return
-      }
-      
-      if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-        let candidates = ["horoscope", "text", "prediction", "message"]
-        for key in candidates {
-          if let val = json[key] as? String, !val.isEmpty {
-            completion(val)
-            return
-          }
-        }
-        completion(String(describing: json))
-      } else if let str = String(data: data, encoding: .utf8), !str.isEmpty {
-        completion(str)
-      } else {
-        completion("No text found")
-      }
+    do {
+      let (data, _) = try await URLSession.shared.data(from: url)
+      let horoscopeResponse = try JSONDecoder().decode([HoroscopeResponse].self, from: data)
+      return horoscopeResponse.first
+    } catch {
+      throw error
     }
-    task.resume()
   }
 }
 
